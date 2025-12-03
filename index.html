@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>喵的工具箱 V23 (猫耳典藏版)</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* 延续高端 UI 设计 */
+            --primary: #6366f1;
+            --primary-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            --bg-deep: #0f172a;
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --editor-bg: #1e1e2e;
+            --editor-text: #cdd6f4;
+            --hl-tag-fo: rgba(59, 130, 246, 0.2); 
+            --hl-tag-svg: rgba(16, 185, 129, 0.2); 
+        }
+
+        * { box-sizing: border-box; outline: none; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', 'Noto Sans SC', sans-serif;
+            margin: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+            background-color: var(--bg-deep);
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%);
+            color: var(--text-main);
+        }
+
+        header {
+            background: rgba(15, 17, 42, 0.75); backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--glass-border); padding: 16px 32px;
+            display: flex; justify-content: space-between; align-items: center; z-index: 10;
+        }
+
+        .brand { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; }
+        .brand-icon {
+            width: 40px; height: 40px; background: var(--primary-gradient); border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+        }
+        .brand-icon svg { width: 22px; height: 22px; color: white; }
+
+        .stats-bar {
+            display: flex; gap: 12px; background: rgba(255,255,255,0.03);
+            padding: 4px; border-radius: 12px; border: 1px solid var(--glass-border);
+        }
+        .stat-item {
+            padding: 6px 16px; border-radius: 8px; font-size: 12px; font-weight: 600;
+            color: var(--text-sub); display: flex; align-items: center; gap: 8px;
+        }
+        .stat-item strong { color: #fff; font-size: 14px; }
+        .stat-item.active { background: rgba(255,255,255,0.08); color: #fff; }
+
+        main { flex: 1; display: flex; padding: 24px; gap: 24px; overflow: hidden; }
+
+        .window-card {
+            flex: 1; display: flex; flex-direction: column; background: var(--editor-bg);
+            border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--glass-border); overflow: hidden;
+        }
+
+        .window-header {
+            background: rgba(0,0,0,0.2); padding: 12px 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .window-controls { display: flex; gap: 8px; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; }
+        .dot-red { background: #ff5f56; } .dot-yellow { background: #ffbd2e; } .dot-green { background: #27c93f; }
+        .window-title { color: var(--text-sub); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+
+        .editor-container { flex: 1; position: relative; overflow: hidden; }
+        .code-font { font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.6; }
+
+        #inputHighlight {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            padding: 24px; color: transparent; pointer-events: none; overflow: auto; white-space: pre; z-index: 1;
+        }
+        #inputCode {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            padding: 24px; background: transparent; color: var(--editor-text);
+            border: none; resize: none; white-space: pre; z-index: 2; caret-color: var(--primary);
+        }
+
+        .hl-fo { background-color: var(--hl-tag-fo); color: #60a5fa; font-weight: bold; border-radius: 4px; }
+        .hl-svg { background-color: var(--hl-tag-svg); color: #34d399; font-weight: bold; border-radius: 4px; }
+
+        .output-view {
+            width: 100%; height: 100%; padding: 24px; background: #ffffff;
+            color: #1e293b; overflow: auto; white-space: pre-wrap;
+        }
+
+        footer {
+            background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(16px);
+            padding: 16px 32px; display: flex; justify-content: flex-end; align-items: center; gap: 16px;
+            border-top: 1px solid var(--glass-border);
+        }
+
+        .btn {
+            padding: 10px 24px; border-radius: 10px; font-size: 13px; font-weight: 600;
+            cursor: pointer; border: none; transition: 0.2s; display: flex; align-items: center; gap: 8px;
+        }
+        .btn-primary { background: var(--primary-gradient); color: white; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3); }
+        .btn-primary:hover { transform: translateY(-2px); }
+        .btn-primary:disabled { background: #334155; opacity: 0.7; cursor: not-allowed; transform: none; box-shadow: none; }
+        .btn-ghost { background: rgba(255,255,255,0.05); color: var(--text-sub); border: 1px solid var(--glass-border); }
+        .btn-ghost:hover { background: rgba(255,255,255,0.1); color: white; }
+        .btn-icon { padding: 6px 12px; font-size: 11px; border-radius: 6px; }
+
+        .upload-wrapper { position: relative; overflow: hidden; display: inline-flex; }
+        .upload-wrapper input { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+        .loader {
+            width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%; border-top-color: #fff; animation: spin 0.8s linear infinite; display: none;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+        .output-view::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.2); }
+
+        .error-tag {
+            display: inline-block; padding: 3px 8px; background: #fee2e2; color: #b91c1c;
+            border-radius: 6px; font-size: 11px; margin-bottom: 6px; border: 1px solid #fca5a5; font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <div class="brand-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.5 4l-4 3h-9l-4-3v9c0 4.5 3.5 8.5 8.5 8.5s8.5-4 8.5-8.5V4z"/>
+            </svg>
+        </div>
+        <span>喵的工具箱</span>
+    </div>
+    <div class="stats-bar">
+        <div class="stat-item">FO: <strong id="st-fo">0</strong></div>
+        <div class="stat-item">SVG: <strong id="st-svg">0</strong></div>
+        <div class="stat-item active">成功: <strong id="st-res">0</strong></div>
+    </div>
+</header>
+
+<main>
+    <div class="window-card">
+        <div class="window-header">
+            <div class="window-controls"><div class="dot dot-red"></div><div class="dot dot-yellow"></div><div class="dot dot-green"></div></div>
+            <div class="window-title">Source Input</div>
+            <div class="upload-wrapper">
+                <button class="btn btn-ghost btn-icon">📂 上传文件</button>
+                <input type="file" id="fileInput">
+            </div>
+        </div>
+        <div class="editor-container">
+            <div id="inputHighlight" class="code-font"></div>
+            <textarea id="inputCode" class="code-font" placeholder="粘贴您的代码 (支持混合 HTML/SVG)..." spellcheck="false"></textarea>
+        </div>
+    </div>
+
+    <div class="window-card">
+        <div class="window-header">
+            <div class="window-controls"><div class="dot dot-red"></div><div class="dot dot-yellow"></div><div class="dot dot-green"></div></div>
+            <div class="window-title">Refactored Output</div>
+            <button class="btn btn-ghost btn-icon" onclick="copyOutput()">📋 复制结果</button>
+        </div>
+        <div id="outputVisual" class="output-view code-font"></div>
+        <textarea id="outputRaw" style="display:none;"></textarea>
+    </div>
+</main>
+
+<footer>
+    <button class="btn btn-ghost" onclick="resetAll()">🗑️ 清空</button>
+    <button class="btn btn-primary" id="startBtn" onclick="processCode()">
+        <div class="loader" id="btnLoader"></div><span id="btnText">⚡ 开始重构</span>
+    </button>
+    <button class="btn btn-primary" id="dlBtn" onclick="downloadTxt()" disabled>💾 下载文件</button>
+</footer>
+
+<script>
+    let globalId = 1;
+    const inputCode = document.getElementById('inputCode');
+    const inputHighlight = document.getElementById('inputHighlight');
+
+    // --- 1. UI 交互 ---
+    inputCode.addEventListener('scroll', () => {
+        inputHighlight.scrollTop = inputCode.scrollTop;
+        inputHighlight.scrollLeft = inputCode.scrollLeft;
+    });
+    inputCode.addEventListener('input', updateHighlight);
+
+    function updateHighlight() {
+        const code = inputCode.value || '';
+        const foCount = (code.match(/<foreignObject/gi) || []).length;
+        const svgCount = (code.match(/<svg/gi) || []).length;
+        document.getElementById('st-fo').innerText = foCount;
+        document.getElementById('st-svg').innerText = svgCount;
+
+        let html = code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        html = html.replace(/(&lt;foreignObject(?:\s[^&]*?)?&gt;)/gi, '<span class="hl-fo">$1</span>');
+        html = html.replace(/(&lt;\/foreignObject&gt;)/gi, '<span class="hl-fo">$1</span>');
+        html = html.replace(/(&lt;svg(?:\s[^&]*?)?&gt;)/gi, '<span class="hl-svg">$1</span>');
+        html = html.replace(/(&lt;\/svg&gt;)/gi, '<span class="hl-svg">$1</span>');
+
+        if (code.endsWith('\n')) html += '<br>';
+        inputHighlight.innerHTML = html;
+    }
+
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if(!f) return;
+        const r = new FileReader();
+        r.onload = (e) => { inputCode.value = e.target.result; updateHighlight(); };
+        r.readAsText(f);
+    });
+
+    function resetAll() {
+        inputCode.value = ''; inputHighlight.innerHTML = '';
+        document.getElementById('outputVisual').innerHTML = '';
+        document.getElementById('outputRaw').value = '';
+        ['st-fo','st-svg','st-res'].forEach(id=>document.getElementById(id).innerText='0');
+        document.getElementById('dlBtn').disabled = true;
+        document.getElementById('fileInput').value = '';
+        globalId = 1;
+    }
+
+    // --- 2. 核心逻辑 (V21 Pure DOM + Smart Image) ---
+
+    function fetchImageSize(url) {
+        return new Promise((resolve) => {
+            if (!url) return resolve(null);
+            const img = new Image();
+            img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
+            img.onerror = () => resolve(null);
+            setTimeout(() => resolve(null), 2500);
+            img.src = url;
+        });
+    }
+
+    function extractParams(node, fallback=null) {
+        try {
+            let bg='', viewBox='', w='1000', h='1000';
+            const getStyle = (n) => n ? (n.getAttribute('style') || '') : '';
+            const findUrl = (s) => { 
+                if(!s) return '';
+                const m = s.match(/url\s*\(\s*(?:['"]?)(.*?)(?:['"]?)\s*\)/i); 
+                return m ? m[1] : ''; 
+            };
+
+            if(node) {
+                bg = findUrl(getStyle(node));
+                viewBox = node.getAttribute('viewBox') || node.getAttribute('viewbox');
+                w = node.getAttribute('width') || w;
+                h = node.getAttribute('height') || h;
+            }
+            if(fallback) {
+                if(!bg) bg = findUrl(getStyle(fallback));
+                if(w==='1000') w = fallback.getAttribute('width') || '1000';
+                if(h==='1000') h = fallback.getAttribute('height') || '1000';
+            }
+            if(viewBox) {
+                const p = viewBox.trim().split(/[\s,]+/);
+                if(p.length === 4) { w=p[2]; h=p[3]; }
+            } else {
+                if(w.includes('%')) w='1000'; if(h.includes('%')) h='1000';
+                viewBox = `0 0 ${w} ${h}`;
+            }
+            return { bg, viewBox, w, h };
+        } catch(e) {
+            console.warn("Params extraction failed:", e);
+            return { bg: '', viewBox: '', w: '1000', h: '1000' };
+        }
+    }
+
+    function getPreservedStyles(node) {
+        if (!node) return '';
+        try {
+            const styleStr = node.getAttribute('style') || '';
+            const keepList = ['display', 'line-height', 'transform', 'margin-top', 'margin-bottom', 'pointer-events'];
+            let extractedStyles = '';
+            keepList.forEach(prop => {
+                const regex = new RegExp(`(?:^|;)\\s*(${prop}\\s*:[^;]+)`, 'i');
+                const match = styleStr.match(regex);
+                if (match) {
+                    let val = match[1].trim();
+                    if (!val.endsWith(';')) val += ';';
+                    extractedStyles += val;
+                }
+            });
+            return extractedStyles;
+        } catch(e) { return ''; }
+    }
+
+    async function processCode() {
+        const raw = inputCode.value;
+        if(!raw.trim()) { alert("请先输入代码"); return; }
+        
+        const btn = document.getElementById('startBtn');
+        const loader = document.getElementById('btnLoader');
+        const btnText = document.getElementById('btnText');
+        const origText = btnText.innerText;
+        
+        btn.disabled = true; loader.style.display = 'inline-block'; btnText.innerText = "智能分析中...";
+
+        globalId = 1;
+        let successCount = 0;
+
+        try {
+            const parser = new DOMParser();
+            const wrapperStr = `<div id="root-wrapper">${raw}</div>`;
+            const doc = parser.parseFromString(wrapperStr, "text/html");
+            const root = doc.getElementById('root-wrapper');
+
+            if(!root) throw new Error("解析失败，请检查代码格式");
+
+            // A. ForeignObject 处理
+            const foList = Array.from(root.querySelectorAll('foreignObject, foreignobject'));
+            for (const fo of foList) {
+                try {
+                    const innerSvg = fo.querySelector('svg');
+                    if (!innerSvg) continue;
+
+                    let params = extractParams(innerSvg, fo);
+                    if(!params.bg) continue;
+
+                    const realSize = await fetchImageSize(params.bg);
+                    if (realSize) { params.w = realSize.w; params.h = realSize.h; }
+
+                    const x = fo.getAttribute('x') || '0';
+                    const y = fo.getAttribute('y') || '0';
+                    const foTransform = fo.getAttribute('transform');
+                    let preservedStyles = getPreservedStyles(innerSvg) || getPreservedStyles(fo);
+                    
+                    let linkAttrs = null;
+                    let targetToReplace = fo;
+                    if (fo.parentElement && fo.parentElement.tagName.toLowerCase() === 'a') {
+                        linkAttrs = fo.parentElement.attributes;
+                        targetToReplace = fo.parentElement;
+                    } else {
+                        const innerA = fo.querySelector('a');
+                        if (innerA) linkAttrs = innerA.attributes;
+                    }
+
+                    const newNode = createSvgImageNode(params, x, y, linkAttrs, foTransform, preservedStyles);
+                    targetToReplace.replaceWith(newNode);
+                    successCount++;
+
+                } catch(e) { console.error("FO Skipped:", e); }
+            }
+
+            // B. SVG 处理
+            const svgList = Array.from(root.querySelectorAll('svg'));
+            for (const svg of svgList) {
+                if(svg.closest('foreignObject')) continue;
+
+                try {
+                    let params = extractParams(svg);
+                    if (params.bg) {
+                        const realSize = await fetchImageSize(params.bg);
+                        if (realSize) { params.w = realSize.w; params.h = realSize.h; }
+
+                        const extraStyles = getPreservedStyles(svg);
+                        const bgImageNode = createSvgImageNode(params, '0', '0', null, '', extraStyles);
+                        
+                        if (svg.firstChild) svg.insertBefore(bgImageNode, svg.firstChild);
+                        else svg.appendChild(bgImageNode);
+                        
+                        let currentStyle = svg.getAttribute('style') || '';
+                        currentStyle = currentStyle.replace(/background-image\s*:\s*url\([^)]+\);?/gi, '');
+                        currentStyle = currentStyle.replace(/background\s*:\s*url\([^)]+\);?/gi, '');
+                        svg.setAttribute('style', currentStyle);
+                        successCount++;
+                    }
+                    standardizeSvgContainer(svg);
+                } catch(e) { console.error("SVG Skipped:", e); }
+            }
+
+            // C. 输出与保护
+            let finalHTML = root.innerHTML;
+            
+            finalHTML = finalHTML.replace(/<img(\s+[^>]*href=['"][^'"]*['"][^>]*)>/g, '<image$1></image>');
+
+            finalHTML = finalHTML.replace(/^\s*[\r\n]/gm, '');
+
+            let visualHTML = finalHTML.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            visualHTML = visualHTML.replace(
+                /&lt;failed-mark msg="([^"]*)"&gt;([\s\S]*?)&lt;\/failed-mark&gt;/g, 
+                '<div class="error-tag">⚠️ $1</div><div style="opacity:0.6;font-size:12px;margin-bottom:8px;">$2</div>'
+            );
+            document.getElementById('outputVisual').innerHTML = visualHTML;
+            document.getElementById('outputRaw').value = finalHTML.replace(/<\/?failed-mark[^>]*>/g, '');
+            document.getElementById('st-res').innerText = successCount;
+            document.getElementById('dlBtn').disabled = false;
+
+        } catch (err) {
+            alert("严重错误: " + err.message);
+        } finally {
+            btn.disabled = false; loader.style.display = 'none'; btnText.innerText = origText;
+        }
+    }
+
+    // --- 3. 核心纯 DOM 节点创建 ---
+    function createSvgImageNode(params, x, y, linkAttrs, transformAttr = '', extraStyles = '') {
+        const ns = "http://www.w3.org/2000/svg";
+        const image = document.createElementNS(ns, "image");
+        
+        image.setAttribute("x", x);
+        image.setAttribute("y", y);
+        image.setAttribute("width", params.w);
+        image.setAttribute("height", params.h);
+        image.setAttribute("href", params.bg);
+        
+        if (transformAttr) {
+            image.setAttribute("transform", transformAttr.replace(/"/g, "'"));
+        }
+        
+        let styleVal = "pointer-events: none;";
+        if (extraStyles) styleVal += extraStyles;
+        image.setAttribute("style", styleVal);
+        
+        if (linkAttrs && linkAttrs.length > 0) {
+            const a = document.createElementNS(ns, "a");
+            for (let i = 0; i < linkAttrs.length; i++) {
+                a.setAttribute(linkAttrs[i].name, linkAttrs[i].value);
+            }
+            a.appendChild(image);
+            return a;
+        }
+        
+        return image;
+    }
+
+    function standardizeSvgContainer(svg) {
+        if (!svg.getAttribute('id')) svg.setAttribute('id', globalId++);
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', '插图');
+        if (!svg.getAttribute('width')) svg.setAttribute('width', '100%');
+
+        const oldStyle = svg.getAttribute('style') || '';
+        const baseStyle = "display: block;max-width: none !important;margin-bottom: -1px;";
+        if(!oldStyle.includes('display: block')) {
+             svg.setAttribute('style', baseStyle + oldStyle);
+        }
+
+        if (!svg.hasAttribute('viewBox')) {
+             const w = svg.getAttribute('width') || '1000';
+             const h = svg.getAttribute('height') || '1000';
+             const safeW = w.includes('%') ? '1000' : w;
+             const safeH = h.includes('%') ? '1000' : h;
+             svg.setAttribute('viewBox', `0 0 ${safeW} ${safeH}`);
+        }
+    }
+
+    function copyOutput() {
+        const t = document.getElementById('outputRaw').value;
+        if(t) navigator.clipboard.writeText(t).then(()=>alert("已复制到剪贴板"));
+    }
+
+    function downloadTxt() {
+        const t = document.getElementById('outputRaw').value;
+        if(!t) return;
+        const b = new Blob([t],{type:'text/plain'});
+        const u = URL.createObjectURL(b);
+        const a = document.createElement('a');
+        a.href = u; a.download = 'svg_meow_v23.txt';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }
+</script>
+
+</body>
+</html>
